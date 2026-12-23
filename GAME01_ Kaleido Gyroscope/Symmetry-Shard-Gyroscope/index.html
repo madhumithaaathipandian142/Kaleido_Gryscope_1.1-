@@ -9,7 +9,31 @@
 </head>
 <body>
   <main class="game-container">
-    <canvas id="game-canvas" width="1280" height="720" aria-label="Symmetry-Shard Gyroscope"></canvas>
+    <div class="viewport-frame">
+      <canvas id="game-canvas" width="1280" height="720" aria-label="Symmetry-Shard Gyroscope"></canvas>
+
+      <div id="ui-overlay" class="ui-overlay">
+        <header class="title-block">
+          <p class="title-eyebrow">STAINED-GLASS GEOMETRIC PUZZLE</p>
+          <h1 class="game-title">SYMMETRY-SHARD GYROSCOPE</h1>
+        </header>
+
+        <nav class="menu-nav" aria-label="Main Menu">
+          <button type="button" class="menu-btn menu-btn--primary" data-action="start">Start Game</button>
+          <button type="button" class="menu-btn" data-action="levels">Level Selection</button>
+          <button type="button" class="menu-btn" data-action="settings">Settings</button>
+          <button type="button" class="menu-btn" data-action="instructions">Instructions</button>
+        </nav>
+
+        <section id="menu-panel" class="menu-panel hidden" role="dialog" aria-modal="true" aria-labelledby="panel-title">
+          <div class="menu-panel__header">
+            <h2 id="panel-title" class="menu-panel__title"></h2>
+            <button type="button" id="panel-close" class="panel-close" aria-label="Close panel">&times;</button>
+          </div>
+          <div id="panel-body" class="menu-panel__body"></div>
+        </section>
+      </div>
+    </div>
   </main>
   <script type="module" src="js/main.js"></script>
 </body>
