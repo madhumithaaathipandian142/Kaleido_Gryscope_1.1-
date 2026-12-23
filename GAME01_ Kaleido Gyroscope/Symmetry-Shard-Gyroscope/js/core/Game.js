@@ -15,7 +15,7 @@ export class Game {
     this.ctx = canvas ? canvas.getContext("2d") : null;
     this.state = new GameState();
     this.assets = new AssetLoader();
-    this.input = new InputManager(canvas);
+    this.input = new InputManager(canvas, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     this.audio = new AudioManager();
     this.roseWindow = new RoseWindowRenderer(LOGICAL_WIDTH, LOGICAL_HEIGHT);
     this.menu = new Menu(this.state);
@@ -35,6 +35,7 @@ export class Game {
 
   init() {
     if (!this.canvas || !this.ctx) return;
+    this.input.init();
     this.menu.init();
     this.handleResize();
     window.addEventListener("resize", this._boundResize);
@@ -84,6 +85,7 @@ export class Game {
 
   destroy() {
     this.stop();
+    this.input.destroy();
     window.removeEventListener("resize", this._boundResize);
   }
 
@@ -105,10 +107,14 @@ export class Game {
 
     // Prevent gameplay updates while paused or outside active gameplay
     if (!this.state.isGameplayActive()) {
+      this.input.endFrame();
       return;
     }
 
-    this._placeholderAngle = (this._placeholderAngle + deltaTime * 0.45) % (Math.PI * 2);
+    const rot = this.input.getRotationInput();
+    const speed = rot !== 0 ? rot * 1.4 : 0.45;
+    this._placeholderAngle = (this._placeholderAngle + deltaTime * speed) % (Math.PI * 2);
+    this.input.endFrame();
   }
 
   render(ctx) {
