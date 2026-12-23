@@ -4,7 +4,11 @@ import { InputManager } from "./InputManager.js";
 import { AudioManager } from "./AudioManager.js";
 import { RoseWindowRenderer } from "./RoseWindowRenderer.js";
 import { Gyroscope } from "../entities/Gyroscope.js";
+import { Node, CHARGE_TYPES } from "../entities/Node.js";
+import { Rail } from "../entities/Rail.js";
 import { GyroscopeSystem } from "../systems/GyroscopeSystem.js";
+import { CollisionSystem } from "../systems/CollisionSystem.js";
+import { SymmetrySystem } from "../systems/SymmetrySystem.js";
 import { Menu } from "../ui/Menu.js";
 
 export const LOGICAL_WIDTH = 1280;
@@ -22,6 +26,25 @@ export class Game {
     this.roseWindow = new RoseWindowRenderer(LOGICAL_WIDTH, LOGICAL_HEIGHT);
     this.gyroscope = new Gyroscope(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2);
     this.gyroscopeSystem = new GyroscopeSystem();
+    this.collisionSystem = new CollisionSystem();
+    this.symmetrySystem = new SymmetrySystem();
+    this._warningMessage = "";
+    this._warningTimer = 0;
+    this._dragOrigin = null;
+    this.rails = [
+      new Rail("rail-1", 360, 220, 500, 220),
+      new Rail("rail-2", 780, 220, 920, 220),
+      new Rail("rail-3", 560, 560, 720, 560)
+    ];
+    this.nodes = [
+      new Node("node-1", 430, 220, { chargeType: CHARGE_TYPES.SOLAR, connectedRail: "rail-1" }),
+      new Node("node-2", 850, 220, { chargeType: CHARGE_TYPES.LUNAR, connectedRail: "rail-2" }),
+      new Node("node-3", 640, 560, { chargeType: CHARGE_TYPES.AETHER, connectedRail: "rail-3" })
+    ];
+    this.rails[0].assignNode("node-1");
+    this.rails[1].assignNode("node-2");
+    this.rails[2].assignNode("node-3");
+    this._draggedNode = null;
     this.menu = new Menu(this.state);
 
     this.logicalWidth = LOGICAL_WIDTH;
@@ -40,10 +63,72 @@ export class Game {
   init() {
     if (!this.canvas || !this.ctx) return;
     this.input.init();
+    this._bindNodeInput();
     this.menu.init();
     this.handleResize();
     window.addEventListener("resize", this._boundResize);
     this.start();
+  }
+
+  _bindNodeInput() {
+    this.input.onAction("pointerDown", ({ x, y }) => {
+      if (!this.state.isGameplayActive()) return;
+      this._draggedNode = null;
+      for (let i = this.nodes.length - 1; i >= 0; i--) {
+        const node = this.nodes[i];
+        if (node.containsPoint(x, y)) {
+          node.setSelected(true);
+          node.isDragging = true;
+          this._draggedNode = node;
+          this._dragOrigin = { x: node.x, y: node.y, railId: node.connectedRail };
+        } else {
+          node.setSelected(false);
+        }
+      }
+    });
+
+    this.input.onAction("pointerDrag", ({ x, y }) => {
+      if (!this.state.isGameplayActive() || !this._draggedNode) return;
+      this._draggedNode.setPosition(x, y);
+    });
+
+    this.input.onAction("pointerUp", () => {
+      if (this._draggedNode) {
+        const node = this._draggedNode;
+        for (const r of this.rails) {
+          r.removeNode(node.id);
+        }
+        const hit = this.collisionSystem.findNearestTouchingRail(node, this.rails);
+        if (hit) {
+          const check = this.symmetrySystem.canPlaceNodeOnRail(node, hit.rail, this.nodes);
+          if (check.valid) {
+            node.setPosition(hit.point.x, hit.point.y);
+            node.setRail(hit.rail.id);
+            hit.rail.assignNode(node.id);
+          } else {
+            this._triggerWarning(check.reason);
+            if (this._dragOrigin) {
+              node.setPosition(this._dragOrigin.x, this._dragOrigin.y);
+              node.setRail(this._dragOrigin.railId);
+              if (this._dragOrigin.railId) {
+                const prevRail = this.rails.find((r) => r.id === this._dragOrigin.railId);
+                prevRail?.assignNode(node.id);
+              }
+            }
+          }
+        } else {
+          node.setRail(null);
+        }
+        node.isDragging = false;
+        this._draggedNode = null;
+        this._dragOrigin = null;
+      }
+    });
+  }
+
+  _triggerWarning(message) {
+    this._warningMessage = message;
+    this._warningTimer = 2.2;
   }
 
   handleResize() {
@@ -115,6 +200,10 @@ export class Game {
       return;
     }
 
+    if (this._warningTimer > 0) {
+      this._warningTimer = Math.max(0, this._warningTimer - deltaTime);
+    }
+
     const rot = this.input.getRotationInput();
     this.gyroscopeSystem.update(this.gyroscope, rot, deltaTime);
     this.input.endFrame();
@@ -131,14 +220,29 @@ export class Game {
     // 1 & 2. Cached stained-glass rose window environment + animated glow
     this.roseWindow.render(ctx);
 
-    // 3. Central Symmetry-Shard Gyroscope
+    // 3. Rails, Central Symmetry-Shard Gyroscope & Nodes
+    for (const rail of this.rails) {
+      rail.render(ctx);
+    }
     this.gyroscope.render(ctx);
+    for (const node of this.nodes) {
+      node.render(ctx);
+    }
 
-    // 4. Development state debug indicator
+    // 4. Development state debug indicator & charge warning feedback
     ctx.fillStyle = "rgba(212, 175, 55, 0.75)";
     ctx.font = "600 13px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
     ctx.fillText(`STATE: ${this.state.current}`, 16, 14);
+
+    if (this._warningTimer > 0 && this._warningMessage) {
+      ctx.save();
+      ctx.fillStyle = "rgba(230, 57, 70, 0.9)";
+      ctx.font = "600 16px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(this._warningMessage, cx, 36);
+      ctx.restore();
+    }
   }
 }
