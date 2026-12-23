@@ -2,6 +2,7 @@ import { GameState } from "./GameState.js";
 import { AssetLoader } from "./AssetLoader.js";
 import { InputManager } from "./InputManager.js";
 import { AudioManager } from "./AudioManager.js";
+import { RoseWindowRenderer } from "./RoseWindowRenderer.js";
 import { Menu } from "../ui/Menu.js";
 
 export const LOGICAL_WIDTH = 1280;
@@ -16,6 +17,7 @@ export class Game {
     this.assets = new AssetLoader();
     this.input = new InputManager(canvas);
     this.audio = new AudioManager();
+    this.roseWindow = new RoseWindowRenderer(LOGICAL_WIDTH, LOGICAL_HEIGHT);
     this.menu = new Menu();
 
     this.logicalWidth = LOGICAL_WIDTH;
@@ -100,6 +102,7 @@ export class Game {
 
   update(deltaTime) {
     this._placeholderAngle = (this._placeholderAngle + deltaTime * 0.45) % (Math.PI * 2);
+    this.roseWindow.update(deltaTime);
   }
 
   render(ctx) {
@@ -110,52 +113,12 @@ export class Game {
     const cx = w / 2;
     const cy = h / 2;
 
-    // 1. Deep luxury navy/obsidian radial background
-    const bgGrad = ctx.createRadialGradient(cx, cy, 40, cx, cy, 680);
-    bgGrad.addColorStop(0, "#171f3d");
-    bgGrad.addColorStop(0.55, "#0d1226");
-    bgGrad.addColorStop(1, "#070913");
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, w, h);
-
-    // 2. Stained-glass rose window radial geometry
-    ctx.save();
-    ctx.translate(cx, cy);
-
-    const jewelTones = [
-      "rgba(78, 168, 222, 0.14)",
-      "rgba(82, 183, 136, 0.12)",
-      "rgba(157, 78, 221, 0.13)",
-      "rgba(212, 175, 55, 0.12)"
-    ];
-    const spokes = 12;
-    const step = (Math.PI * 2) / spokes;
-
-    for (let i = 0; i < spokes; i++) {
-      const a0 = i * step;
-      const a1 = a0 + step;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, 290, a0, a1);
-      ctx.closePath();
-      ctx.fillStyle = jewelTones[i % jewelTones.length];
-      ctx.fill();
-      ctx.strokeStyle = "rgba(212, 175, 55, 0.22)";
-      ctx.lineWidth = 1.25;
-      ctx.stroke();
-    }
-
-    // Concentric rose-window rings
-    const rings = [290, 230, 165, 105];
-    for (let i = 0; i < rings.length; i++) {
-      ctx.strokeStyle = i % 2 === 0 ? "rgba(212, 175, 55, 0.42)" : "rgba(78, 168, 222, 0.35)";
-      ctx.lineWidth = i === 0 ? 2.5 : 1.5;
-      ctx.beginPath();
-      ctx.arc(0, 0, rings[i], 0, Math.PI * 2);
-      ctx.stroke();
-    }
+    // 1 & 2. Cached stained-glass rose window environment + animated glow
+    this.roseWindow.render(ctx);
 
     // 3. Central decorative gyroscope with crystal shards
+    ctx.save();
+    ctx.translate(cx, cy);
     ctx.rotate(this._placeholderAngle);
     ctx.strokeStyle = "rgba(110, 231, 183, 0.78)";
     ctx.lineWidth = 2;
