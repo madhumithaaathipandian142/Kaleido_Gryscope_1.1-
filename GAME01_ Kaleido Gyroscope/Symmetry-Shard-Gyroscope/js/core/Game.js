@@ -6,7 +6,9 @@ import { RoseWindowRenderer } from "./RoseWindowRenderer.js";
 import { Gyroscope } from "../entities/Gyroscope.js";
 import { Node, CHARGE_TYPES } from "../entities/Node.js";
 import { Rail } from "../entities/Rail.js";
+import { Platform } from "../entities/Platform.js";
 import { GyroscopeSystem } from "../systems/GyroscopeSystem.js";
+import { PhysicsSystem } from "../systems/PhysicsSystem.js";
 import { CollisionSystem } from "../systems/CollisionSystem.js";
 import { SymmetrySystem } from "../systems/SymmetrySystem.js";
 import { Menu } from "../ui/Menu.js";
@@ -26,6 +28,7 @@ export class Game {
     this.roseWindow = new RoseWindowRenderer(LOGICAL_WIDTH, LOGICAL_HEIGHT);
     this.gyroscope = new Gyroscope(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2);
     this.gyroscopeSystem = new GyroscopeSystem();
+    this.physicsSystem = new PhysicsSystem();
     this.collisionSystem = new CollisionSystem();
     this.symmetrySystem = new SymmetrySystem();
     this._warningMessage = "";
@@ -36,11 +39,24 @@ export class Game {
       new Rail("rail-2", 780, 220, 920, 220),
       new Rail("rail-3", 560, 560, 720, 560)
     ];
+    this.platforms = [
+      new Platform("platform-1", 430, 196, 160, { nodeIds: ["node-1"] }),
+      new Platform("platform-2", 850, 196, 160, { nodeIds: ["node-2"] }),
+      new Platform("platform-3", 640, 536, 160, { nodeIds: ["node-3"] })
+    ];
     this.nodes = [
       new Node("node-1", 430, 220, { chargeType: CHARGE_TYPES.SOLAR, connectedRail: "rail-1" }),
       new Node("node-2", 850, 220, { chargeType: CHARGE_TYPES.LUNAR, connectedRail: "rail-2" }),
       new Node("node-3", 640, 560, { chargeType: CHARGE_TYPES.AETHER, connectedRail: "rail-3" })
     ];
+    for (const node of this.nodes) {
+      const platform = this.platforms.find((candidate) => candidate.nodeIds.has(node.id));
+      if (platform) {
+        node.platformTravel = 0;
+        const point = platform.getPointAt(0, platform.thickness / 2 + node.radius);
+        node.setPosition(point.x, point.y);
+      }
+    }
     this.rails[0].assignNode("node-1");
     this.rails[1].assignNode("node-2");
     this.rails[2].assignNode("node-3");
@@ -95,6 +111,10 @@ export class Game {
     this.input.onAction("pointerUp", () => {
       if (this._draggedNode) {
         const node = this._draggedNode;
+        for (const platform of this.platforms) {
+          platform.nodeIds.delete(node.id);
+        }
+        node.platformVelocity = 0;
         for (const r of this.rails) {
           r.removeNode(node.id);
         }
@@ -105,6 +125,13 @@ export class Game {
             node.setPosition(hit.point.x, hit.point.y);
             node.setRail(hit.rail.id);
             hit.rail.assignNode(node.id);
+            const platform = this.platforms.find((candidate) => candidate.id === hit.rail.id.replace("rail-", "platform-"));
+            if (platform) {
+              const dx = node.x - platform.x;
+              const dy = node.y - platform.y;
+              node.platformTravel = dx * Math.cos(platform.angle) + dy * Math.sin(platform.angle);
+              platform.nodeIds.add(node.id);
+            }
           } else {
             this._triggerWarning(check.reason);
             if (this._dragOrigin) {
@@ -113,6 +140,8 @@ export class Game {
               if (this._dragOrigin.railId) {
                 const prevRail = this.rails.find((r) => r.id === this._dragOrigin.railId);
                 prevRail?.assignNode(node.id);
+                const platform = this.platforms.find((candidate) => candidate.id === this._dragOrigin.railId.replace("rail-", "platform-"));
+                platform?.nodeIds.add(node.id);
               }
             }
           }
@@ -206,6 +235,7 @@ export class Game {
 
     const rot = this.input.getRotationInput();
     this.gyroscopeSystem.update(this.gyroscope, rot, deltaTime);
+    this.physicsSystem.update(this.platforms, this.nodes, deltaTime, this.gyroscope.angle);
     this.input.endFrame();
   }
 
@@ -221,6 +251,9 @@ export class Game {
     this.roseWindow.render(ctx);
 
     // 3. Rails, Central Symmetry-Shard Gyroscope & Nodes
+    for (const platform of this.platforms) {
+      platform.render(ctx);
+    }
     for (const rail of this.rails) {
       rail.render(ctx);
     }
