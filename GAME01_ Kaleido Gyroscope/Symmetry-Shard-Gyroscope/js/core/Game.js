@@ -3,6 +3,8 @@ import { AssetLoader } from "./AssetLoader.js";
 import { InputManager } from "./InputManager.js";
 import { AudioManager } from "./AudioManager.js";
 import { RoseWindowRenderer } from "./RoseWindowRenderer.js";
+import { Gyroscope } from "../entities/Gyroscope.js";
+import { GyroscopeSystem } from "../systems/GyroscopeSystem.js";
 import { Menu } from "../ui/Menu.js";
 
 export const LOGICAL_WIDTH = 1280;
@@ -18,6 +20,8 @@ export class Game {
     this.input = new InputManager(canvas, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     this.audio = new AudioManager();
     this.roseWindow = new RoseWindowRenderer(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    this.gyroscope = new Gyroscope(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2);
+    this.gyroscopeSystem = new GyroscopeSystem();
     this.menu = new Menu(this.state);
 
     this.logicalWidth = LOGICAL_WIDTH;
@@ -112,8 +116,7 @@ export class Game {
     }
 
     const rot = this.input.getRotationInput();
-    const speed = rot !== 0 ? rot * 1.4 : 0.45;
-    this._placeholderAngle = (this._placeholderAngle + deltaTime * speed) % (Math.PI * 2);
+    this.gyroscopeSystem.update(this.gyroscope, rot, deltaTime);
     this.input.endFrame();
   }
 
@@ -128,35 +131,8 @@ export class Game {
     // 1 & 2. Cached stained-glass rose window environment + animated glow
     this.roseWindow.render(ctx);
 
-    // 3. Central decorative gyroscope with crystal shards
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(this._placeholderAngle);
-    ctx.strokeStyle = "rgba(110, 231, 183, 0.78)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, 0, 56, 0, Math.PI * 2);
-    ctx.stroke();
-
-    for (let i = 0; i < 4; i++) {
-      const a = (i * Math.PI) / 2;
-      ctx.save();
-      ctx.rotate(a);
-      ctx.beginPath();
-      ctx.moveTo(0, -68);
-      ctx.lineTo(10, -44);
-      ctx.lineTo(0, -28);
-      ctx.lineTo(-10, -44);
-      ctx.closePath();
-      ctx.fillStyle = "rgba(78, 168, 222, 0.55)";
-      ctx.fill();
-      ctx.strokeStyle = "rgba(212, 175, 55, 0.85)";
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    ctx.restore();
+    // 3. Central Symmetry-Shard Gyroscope
+    this.gyroscope.render(ctx);
 
     // 4. Development state debug indicator
     ctx.fillStyle = "rgba(212, 175, 55, 0.75)";
