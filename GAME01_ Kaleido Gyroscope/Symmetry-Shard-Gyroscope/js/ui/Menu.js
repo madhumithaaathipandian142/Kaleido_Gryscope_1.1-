@@ -1,13 +1,11 @@
+import { STATES } from "../core/GameState.js";
+
 const PANEL_CONTENT = {
-  start: {
-    title: "Start Game",
-    body: "Gameplay mechanics will be enabled in upcoming phases. The stained-glass gyroscope chamber is ready."
-  },
-  levels: {
+  [STATES.LEVEL_SELECT]: {
     title: "Level Selection",
     body: "Level 1: Calm Rose Window (Introductory) — Level 2: Misaligned Prism Chamber (Advanced). Playable levels will unlock in later phases."
   },
-  settings: {
+  [STATES.SETTINGS]: {
     title: "Settings",
     body: "Audio, visual intensity, and control preferences will be configurable here."
   },
@@ -18,7 +16,9 @@ const PANEL_CONTENT = {
 };
 
 export class Menu {
-  constructor() {
+  constructor(gameState) {
+    this.gameState = gameState;
+    this.overlay = document.getElementById("ui-overlay");
     this.nav = document.querySelector(".menu-nav");
     this.panel = document.getElementById("menu-panel");
     this.panelTitle = document.getElementById("panel-title");
@@ -38,23 +38,64 @@ export class Menu {
       this.closeBtn.addEventListener("click", this._onClose);
     }
     window.addEventListener("keydown", this._onKeyDown);
+
+    if (this.gameState) {
+      this.gameState.onChange((nextState) => this._syncWithState(nextState));
+    }
   }
 
   _handleNavClick(event) {
     const btn = event.target.closest("[data-action]");
     if (!btn) return;
     const action = btn.dataset.action;
-    this.openPanel(action);
-  }
 
-  _handleKeyDown(event) {
-    if (event.key === "Escape" && this.panel && !this.panel.classList.contains("hidden")) {
-      this.closePanel();
+    if (action === "start" && this.gameState) {
+      this.gameState.transitionTo(STATES.LOADING);
+      this.gameState.transitionTo(STATES.PLAYING);
+      return;
+    }
+
+    if (action === "levels" && this.gameState) {
+      this.gameState.transitionTo(STATES.LEVEL_SELECT);
+      return;
+    }
+
+    if (action === "settings" && this.gameState) {
+      this.gameState.transitionTo(STATES.SETTINGS);
+      return;
+    }
+
+    if (action === "instructions") {
+      this.openPanel("instructions");
     }
   }
 
-  openPanel(action) {
-    const content = PANEL_CONTENT[action];
+  _handleKeyDown(event) {
+    if (event.key === "Escape") {
+      if (this.panel && !this.panel.classList.contains("hidden")) {
+        this.closePanel();
+      } else if (this.gameState && this.gameState.is(STATES.PLAYING)) {
+        this.gameState.transitionTo(STATES.PAUSED);
+      } else if (this.gameState && this.gameState.is(STATES.PAUSED)) {
+        this.gameState.transitionTo(STATES.PLAYING);
+      }
+    }
+  }
+
+  _syncWithState(nextState) {
+    if (nextState === STATES.LEVEL_SELECT || nextState === STATES.SETTINGS) {
+      this.openPanel(nextState);
+    } else if (nextState === STATES.MAIN_MENU) {
+      this._hidePanelElement();
+      if (this.overlay) this.overlay.style.display = "flex";
+    } else if (nextState === STATES.PLAYING || nextState === STATES.LOADING) {
+      this._hidePanelElement();
+      if (this.overlay) this.overlay.style.display = "none";
+    }
+  }
+
+  openPanel(key) {
+    const content = PANEL_CONTENT[key];
     if (!content || !this.panel || !this.panelTitle || !this.panelBody) return;
 
     this.panelTitle.textContent = content.title;
@@ -62,9 +103,16 @@ export class Menu {
     this.panel.classList.remove("hidden");
   }
 
-  closePanel() {
+  _hidePanelElement() {
     if (this.panel) {
       this.panel.classList.add("hidden");
+    }
+  }
+
+  closePanel() {
+    this._hidePanelElement();
+    if (this.gameState && (this.gameState.is(STATES.LEVEL_SELECT) || this.gameState.is(STATES.SETTINGS))) {
+      this.gameState.transitionTo(STATES.MAIN_MENU);
     }
   }
 }

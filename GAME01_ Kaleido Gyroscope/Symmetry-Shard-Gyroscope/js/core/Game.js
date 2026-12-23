@@ -18,7 +18,7 @@ export class Game {
     this.input = new InputManager(canvas);
     this.audio = new AudioManager();
     this.roseWindow = new RoseWindowRenderer(LOGICAL_WIDTH, LOGICAL_HEIGHT);
-    this.menu = new Menu();
+    this.menu = new Menu(this.state);
 
     this.logicalWidth = LOGICAL_WIDTH;
     this.logicalHeight = LOGICAL_HEIGHT;
@@ -101,8 +101,14 @@ export class Game {
   }
 
   update(deltaTime) {
-    this._placeholderAngle = (this._placeholderAngle + deltaTime * 0.45) % (Math.PI * 2);
     this.roseWindow.update(deltaTime);
+
+    // Prevent gameplay updates while paused or outside active gameplay
+    if (!this.state.isGameplayActive()) {
+      return;
+    }
+
+    this._placeholderAngle = (this._placeholderAngle + deltaTime * 0.45) % (Math.PI * 2);
   }
 
   render(ctx) {
@@ -145,5 +151,12 @@ export class Game {
     }
 
     ctx.restore();
+
+    // 4. Development state debug indicator
+    ctx.fillStyle = "rgba(212, 175, 55, 0.75)";
+    ctx.font = "600 13px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText(`STATE: ${this.state.current}`, 16, 14);
   }
 }
