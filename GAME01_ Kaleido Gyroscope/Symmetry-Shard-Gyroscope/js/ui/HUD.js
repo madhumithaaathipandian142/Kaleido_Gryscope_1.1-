@@ -1,1 +1,29 @@
-export class HUD {}
+export class HUD {
+  render(ctx, levelManager, gyroscope) {
+    const level = levelManager?.currentLevel;
+    if (!ctx || !level) return;
+
+    const progress = levelManager.getProgress();
+    ctx.save();
+    ctx.fillStyle = "rgba(7, 9, 19, 0.82)";
+    ctx.fillRect(20, 20, 420, 92);
+    ctx.strokeStyle = "rgba(212, 175, 55, 0.55)";
+    ctx.strokeRect(20, 20, 420, 92);
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "#d4af37";
+    ctx.font = "600 15px 'Segoe UI', Tahoma, sans-serif";
+    ctx.fillText(`LEVEL ${level.id}: ${level.name}`, 34, 31);
+    ctx.fillStyle = "#f5f1e6";
+    ctx.font = "13px 'Segoe UI', Tahoma, sans-serif";
+    ctx.fillText(level.objective, 34, 55, 390);
+    ctx.fillStyle = "rgba(184, 192, 217, 0.35)";
+    ctx.fillRect(34, 83, 250, 8);
+    ctx.fillStyle = gyroscope.stability >= level.stabilityThreshold ? "#52b788" : "#4ea8de";
+    ctx.fillRect(34, 83, 250 * progress, 8);
+    ctx.fillStyle = "#b8c0d9";
+    ctx.font = "11px 'Segoe UI', Tahoma, sans-serif";
+    ctx.fillText(`STABILITY ${Math.round(gyroscope.stability * 100)}% · HOLD ${Math.floor(progress * level.holdDuration * 10) / 10}s / ${level.holdDuration}s`, 294, 80, 138);
+    ctx.restore();
+  }
+}

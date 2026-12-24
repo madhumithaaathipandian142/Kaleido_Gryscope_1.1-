@@ -180,3 +180,14 @@ body {
   line-height: 1.6;
   color: var(--text-muted);
 }
+
+.level-actions {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 1rem;
+}
+
+.level-actions .menu-btn {
+  width: 100%;
+  text-align: left;
+}

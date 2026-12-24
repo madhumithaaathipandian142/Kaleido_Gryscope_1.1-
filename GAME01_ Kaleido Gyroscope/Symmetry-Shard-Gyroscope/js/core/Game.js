@@ -13,6 +13,8 @@ import { JoltSystem } from "../systems/JoltSystem.js";
 import { CollisionSystem } from "../systems/CollisionSystem.js";
 import { SymmetrySystem } from "../systems/SymmetrySystem.js";
 import { Menu } from "../ui/Menu.js";
+import { LevelManager } from "../levels/LevelManager.js";
+import { HUD } from "../ui/HUD.js";
 
 export const LOGICAL_WIDTH = 1280;
 export const LOGICAL_HEIGHT = 720;
@@ -33,37 +35,21 @@ export class Game {
     this.joltSystem = new JoltSystem(config.jolts);
     this.collisionSystem = new CollisionSystem();
     this.symmetrySystem = new SymmetrySystem();
+    this.levelManager = new LevelManager();
+    this.hud = new HUD();
     this._warningMessage = "";
     this._warningTimer = 0;
     this._dragOrigin = null;
-    this.rails = [
-      new Rail("rail-1", 360, 220, 500, 220),
-      new Rail("rail-2", 780, 220, 920, 220),
-      new Rail("rail-3", 560, 560, 720, 560)
-    ];
-    this.platforms = [
-      new Platform("platform-1", 430, 196, 160, { nodeIds: ["node-1"] }),
-      new Platform("platform-2", 850, 196, 160, { nodeIds: ["node-2"] }),
-      new Platform("platform-3", 640, 536, 160, { nodeIds: ["node-3"] })
-    ];
-    this.nodes = [
-      new Node("node-1", 430, 220, { chargeType: CHARGE_TYPES.SOLAR, connectedRail: "rail-1" }),
-      new Node("node-2", 850, 220, { chargeType: CHARGE_TYPES.LUNAR, connectedRail: "rail-2" }),
-      new Node("node-3", 640, 560, { chargeType: CHARGE_TYPES.AETHER, connectedRail: "rail-3" })
-    ];
-    for (const node of this.nodes) {
-      const platform = this.platforms.find((candidate) => candidate.nodeIds.has(node.id));
-      if (platform) {
-        node.platformTravel = 0;
-        const point = platform.getPointAt(0, platform.thickness / 2 + node.radius);
-        node.setPosition(point.x, point.y);
-      }
-    }
-    this.rails[0].assignNode("node-1");
-    this.rails[1].assignNode("node-2");
-    this.rails[2].assignNode("node-3");
+    this.rails = [];
+    this.platforms = [];
+    this.nodes = [];
     this._draggedNode = null;
-    this.menu = new Menu(this.state);
+    this.menu = new Menu(this.state, {
+      onStartLevel: (levelId) => this.startLevel(levelId),
+      getNextLevelId: () => this.levelManager.getNextLevelId(),
+      getCurrentLevelId: () => this.levelManager.currentLevel?.id,
+      getCompletionMessage: () => `${this.levelManager.currentLevel?.name} complete. The shards are aligned.`
+    });
     this._unsubscribeJoltState = this.state.onChange((nextState) => {
       if (nextState !== STATES.PLAYING && nextState !== STATES.PAUSED) {
         this.joltSystem.reset();
@@ -166,6 +152,52 @@ export class Game {
     });
   }
 
+  startLevel(levelId) {
+    const level = this.levelManager.load(levelId);
+    if (!level) return false;
+    this.roseWindow.setLevel(level.id);
+
+    this.rails = level.config.rails.map(([id, x1, y1, x2, y2]) => new Rail(id, x1, y1, x2, y2));
+    this.platforms = level.config.platforms.map(([id, x, y, width, railId]) => {
+      const nodeIds = level.config.nodes.filter((entry) => entry[4] === railId).map((entry) => entry[0]);
+      return new Platform(id, x, y, width, { nodeIds });
+    });
+    this.nodes = level.config.nodes.map(([id, x, y, chargeType, railId]) => {
+      const node = new Node(id, x, y, { chargeType, connectedRail: railId });
+      node.platformTravel = 0;
+      const platform = this.platforms.find((candidate) => candidate.nodeIds.has(id));
+      if (platform) {
+        const point = platform.getPointAt(0, platform.thickness / 2 + node.radius);
+        node.setPosition(point.x, point.y);
+      }
+      return node;
+    });
+    for (const node of this.nodes) {
+      this.rails.find((rail) => rail.id === node.connectedRail)?.assignNode(node.id);
+    }
+
+    this.gyroscope.angle = 0;
+    this.gyroscope.angularVelocity = 0;
+    this.gyroscope.targetAngle = level.targetAngle;
+    this.gyroscope.stability = 0;
+    this.levelManager.resetProgress();
+    this.joltSystem.reset();
+    this._warningMessage = "";
+    this._warningTimer = 0;
+    this._draggedNode = null;
+    this._dragOrigin = null;
+
+    if (this.state.is(STATES.LEVEL_COMPLETE) || this.state.is(STATES.PAUSED)) {
+      this.state.transitionTo(STATES.LOADING);
+    } else if (this.state.is(STATES.MAIN_MENU) || this.state.is(STATES.LEVEL_SELECT)) {
+      this.state.transitionTo(STATES.LOADING);
+    } else if (!this.state.is(STATES.LOADING)) {
+      return false;
+    }
+    this.state.transitionTo(STATES.PLAYING);
+    return true;
+  }
+
   _triggerWarning(message) {
     this._warningMessage = message;
     this._warningTimer = 2.2;
@@ -249,6 +281,9 @@ export class Game {
     this.gyroscopeSystem.update(this.gyroscope, rot, deltaTime);
     const joltOffset = this.joltSystem.update(deltaTime);
     this.physicsSystem.update(this.platforms, this.nodes, deltaTime, this.gyroscope.angle, joltOffset);
+    if (this.levelManager.update(this.gyroscope, this.nodes, deltaTime)) {
+      this.state.transitionTo(STATES.LEVEL_COMPLETE);
+    }
     this.input.endFrame();
   }
 
@@ -274,6 +309,7 @@ export class Game {
     for (const node of this.nodes) {
       node.render(ctx);
     }
+    if (this.state.is(STATES.PLAYING)) this.hud.render(ctx, this.levelManager, this.gyroscope);
 
     // 4. Development state debug indicator & charge warning feedback
     ctx.fillStyle = "rgba(212, 175, 55, 0.75)";

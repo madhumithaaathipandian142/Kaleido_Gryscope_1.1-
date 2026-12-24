@@ -3,7 +3,7 @@ import { STATES } from "../core/GameState.js";
 const PANEL_CONTENT = {
   [STATES.LEVEL_SELECT]: {
     title: "Level Selection",
-    body: "Level 1: Calm Rose Window (Introductory) — Level 2: Misaligned Prism Chamber (Advanced). Playable levels will unlock in later phases."
+    body: "Choose a level to play."
   },
   [STATES.SETTINGS]: {
     title: "Settings",
@@ -16,8 +16,9 @@ const PANEL_CONTENT = {
 };
 
 export class Menu {
-  constructor(gameState) {
+  constructor(gameState, callbacks = {}) {
     this.gameState = gameState;
+    this.callbacks = callbacks;
     this.overlay = document.getElementById("ui-overlay");
     this.nav = document.querySelector(".menu-nav");
     this.panel = document.getElementById("menu-panel");
@@ -28,6 +29,7 @@ export class Menu {
     this._onNavClick = this._handleNavClick.bind(this);
     this._onClose = this.closePanel.bind(this);
     this._onKeyDown = this._handleKeyDown.bind(this);
+    this._onPanelClick = this._handlePanelClick.bind(this);
   }
 
   init() {
@@ -37,6 +39,7 @@ export class Menu {
     if (this.closeBtn) {
       this.closeBtn.addEventListener("click", this._onClose);
     }
+    if (this.panelBody) this.panelBody.addEventListener("click", this._onPanelClick);
     window.addEventListener("keydown", this._onKeyDown);
 
     if (this.gameState) {
@@ -50,8 +53,7 @@ export class Menu {
     const action = btn.dataset.action;
 
     if (action === "start" && this.gameState) {
-      this.gameState.transitionTo(STATES.LOADING);
-      this.gameState.transitionTo(STATES.PLAYING);
+      this.callbacks.onStartLevel?.(1);
       return;
     }
 
@@ -70,6 +72,12 @@ export class Menu {
     }
   }
 
+  _handlePanelClick(event) {
+    const button = event.target.closest("[data-level]");
+    if (!button) return;
+    this.callbacks.onStartLevel?.(Number(button.dataset.level));
+  }
+
   _handleKeyDown(event) {
     if (event.key === "Escape") {
       if (this.panel && !this.panel.classList.contains("hidden")) {
@@ -83,7 +91,10 @@ export class Menu {
   }
 
   _syncWithState(nextState) {
-    if (nextState === STATES.LEVEL_SELECT || nextState === STATES.SETTINGS) {
+    if (nextState === STATES.LEVEL_COMPLETE) {
+      if (this.overlay) this.overlay.style.display = "flex";
+      this.openPanel(nextState);
+    } else if (nextState === STATES.LEVEL_SELECT || nextState === STATES.SETTINGS) {
       this.openPanel(nextState);
     } else if (nextState === STATES.MAIN_MENU) {
       this._hidePanelElement();
@@ -95,6 +106,23 @@ export class Menu {
   }
 
   openPanel(key) {
+    if (key === STATES.LEVEL_SELECT) {
+      if (!this.panel || !this.panelTitle || !this.panelBody) return;
+      this.panelTitle.textContent = "Level Selection";
+      this.panelBody.innerHTML = '<p>Choose a level to play.</p><div class="level-actions"><button type="button" class="menu-btn" data-level="1">Level 1 · Calm Rose Window</button><button type="button" class="menu-btn" data-level="2">Level 2 · Misaligned Prism Chamber</button></div>';
+      this.panel.classList.remove("hidden");
+      return;
+    }
+
+    if (key === STATES.LEVEL_COMPLETE) {
+      if (!this.panel || !this.panelTitle || !this.panelBody) return;
+      const nextLevel = this.callbacks.getNextLevelId?.();
+      this.panelTitle.textContent = "Level Complete";
+      this.panelBody.innerHTML = `<p>${this.callbacks.getCompletionMessage?.() ?? "Objective complete."}</p><div class="level-actions"><button type="button" class="menu-btn menu-btn--primary" data-level="${nextLevel ?? this.callbacks.getCurrentLevelId?.() ?? 1}">${nextLevel ? "Next Level" : "Replay Level"}</button><button type="button" class="menu-btn" data-level="${this.callbacks.getCurrentLevelId?.() ?? 1}">Replay This Level</button></div>`;
+      this.panel.classList.remove("hidden");
+      return;
+    }
+
     const content = PANEL_CONTENT[key];
     if (!content || !this.panel || !this.panelTitle || !this.panelBody) return;
 
