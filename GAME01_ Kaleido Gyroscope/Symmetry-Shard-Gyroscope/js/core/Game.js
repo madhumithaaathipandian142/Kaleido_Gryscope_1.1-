@@ -1,4 +1,4 @@
-import { GameState } from "./GameState.js";
+import { GameState, STATES } from "./GameState.js";
 import { AssetLoader } from "./AssetLoader.js";
 import { InputManager } from "./InputManager.js";
 import { AudioManager } from "./AudioManager.js";
@@ -9,6 +9,7 @@ import { Rail } from "../entities/Rail.js";
 import { Platform } from "../entities/Platform.js";
 import { GyroscopeSystem } from "../systems/GyroscopeSystem.js";
 import { PhysicsSystem } from "../systems/PhysicsSystem.js";
+import { JoltSystem } from "../systems/JoltSystem.js";
 import { CollisionSystem } from "../systems/CollisionSystem.js";
 import { SymmetrySystem } from "../systems/SymmetrySystem.js";
 import { Menu } from "../ui/Menu.js";
@@ -18,7 +19,7 @@ export const LOGICAL_HEIGHT = 720;
 const MAX_DELTA_TIME = 0.1;
 
 export class Game {
-  constructor(canvas) {
+  constructor(canvas, config = {}) {
     this.canvas = canvas;
     this.ctx = canvas ? canvas.getContext("2d") : null;
     this.state = new GameState();
@@ -29,6 +30,7 @@ export class Game {
     this.gyroscope = new Gyroscope(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2);
     this.gyroscopeSystem = new GyroscopeSystem();
     this.physicsSystem = new PhysicsSystem();
+    this.joltSystem = new JoltSystem(config.jolts);
     this.collisionSystem = new CollisionSystem();
     this.symmetrySystem = new SymmetrySystem();
     this._warningMessage = "";
@@ -62,6 +64,11 @@ export class Game {
     this.rails[2].assignNode("node-3");
     this._draggedNode = null;
     this.menu = new Menu(this.state);
+    this._unsubscribeJoltState = this.state.onChange((nextState) => {
+      if (nextState !== STATES.PLAYING && nextState !== STATES.PAUSED) {
+        this.joltSystem.reset();
+      }
+    });
 
     this.logicalWidth = LOGICAL_WIDTH;
     this.logicalHeight = LOGICAL_HEIGHT;
@@ -87,6 +94,10 @@ export class Game {
   }
 
   _bindNodeInput() {
+    this.input.onAction("restart", () => {
+      if (this.state.isGameplayActive()) this.joltSystem.reset();
+    });
+
     this.input.onAction("pointerDown", ({ x, y }) => {
       if (!this.state.isGameplayActive()) return;
       this._draggedNode = null;
@@ -205,6 +216,7 @@ export class Game {
     this.stop();
     this.input.destroy();
     window.removeEventListener("resize", this._boundResize);
+    this._unsubscribeJoltState?.();
   }
 
   _loop(timestamp) {
@@ -235,7 +247,8 @@ export class Game {
 
     const rot = this.input.getRotationInput();
     this.gyroscopeSystem.update(this.gyroscope, rot, deltaTime);
-    this.physicsSystem.update(this.platforms, this.nodes, deltaTime, this.gyroscope.angle);
+    const joltOffset = this.joltSystem.update(deltaTime);
+    this.physicsSystem.update(this.platforms, this.nodes, deltaTime, this.gyroscope.angle, joltOffset);
     this.input.endFrame();
   }
 

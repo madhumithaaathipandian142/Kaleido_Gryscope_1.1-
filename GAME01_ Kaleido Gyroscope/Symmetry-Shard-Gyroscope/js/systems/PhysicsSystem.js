@@ -6,12 +6,14 @@ export class PhysicsSystem {
     this.maxDeltaTime = config.maxDeltaTime ?? 0.05;
   }
 
-  update(platforms, nodes, deltaTime, tiltAngle = 0) {
-    if (!Array.isArray(platforms) || !Array.isArray(nodes) || deltaTime <= 0) return;
+  update(platforms, nodes, deltaTime, tiltAngle = 0, joltOffset = 0) {
+    if (!Array.isArray(platforms) || !Array.isArray(nodes) || !Number.isFinite(deltaTime) || deltaTime <= 0) return;
     const dt = Math.min(deltaTime, this.maxDeltaTime);
+    const combinedTilt = (Number.isFinite(tiltAngle) ? tiltAngle : 0)
+      + (Number.isFinite(joltOffset) ? joltOffset : 0);
 
     for (const platform of platforms) {
-      platform.setTargetAngle(tiltAngle);
+      platform.setTargetAngle(combinedTilt);
       platform.update(dt);
     }
 
