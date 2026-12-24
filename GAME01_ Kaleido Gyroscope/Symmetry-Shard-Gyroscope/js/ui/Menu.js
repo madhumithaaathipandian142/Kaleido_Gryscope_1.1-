@@ -74,8 +74,17 @@ export class Menu {
 
   _handlePanelClick(event) {
     const actionButton = event.target.closest("[data-action]");
-    if (actionButton?.dataset.action === "main-menu") {
+    const action = actionButton?.dataset.action;
+    if (action === "main-menu") {
       this.callbacks.onMainMenu?.();
+      return;
+    }
+    if (action === "resume") {
+      this.callbacks.onResume?.();
+      return;
+    }
+    if (action === "restart-level") {
+      this.callbacks.onRestartLevel?.();
       return;
     }
     const button = event.target.closest("[data-level]");
@@ -96,7 +105,7 @@ export class Menu {
   }
 
   _syncWithState(nextState) {
-    if (nextState === STATES.LEVEL_COMPLETE || nextState === STATES.GAME_OVER) {
+    if (nextState === STATES.LEVEL_COMPLETE || nextState === STATES.GAME_OVER || nextState === STATES.PAUSED) {
       if (this.overlay) this.overlay.style.display = "flex";
       this.openPanel(nextState);
     } else if (nextState === STATES.LEVEL_SELECT || nextState === STATES.SETTINGS) {
@@ -140,6 +149,15 @@ export class Menu {
       return;
     }
 
+    if (key === STATES.PAUSED) {
+      if (!this.panel || !this.panelTitle || !this.panelBody) return;
+      if (this.closeBtn) this.closeBtn.hidden = true;
+      this.panelTitle.textContent = "Paused";
+      this.panelBody.innerHTML = '<p>Your shards and gyroscope are safely held in place.</p><div class="level-actions"><button type="button" class="menu-btn menu-btn--primary" data-action="resume">Resume</button><button type="button" class="menu-btn" data-action="restart-level">Restart Level</button><button type="button" class="menu-btn" data-action="main-menu">Main Menu</button></div>';
+      this.panel.classList.remove("hidden");
+      return;
+    }
+
     const content = PANEL_CONTENT[key];
     if (!content || !this.panel || !this.panelTitle || !this.panelBody) return;
 
@@ -157,7 +175,9 @@ export class Menu {
 
   closePanel() {
     this._hidePanelElement();
-    if (this.gameState && (this.gameState.is(STATES.LEVEL_SELECT) || this.gameState.is(STATES.SETTINGS))) {
+    if (this.gameState?.is(STATES.PAUSED)) {
+      this.callbacks.onResume?.();
+    } else if (this.gameState && (this.gameState.is(STATES.LEVEL_SELECT) || this.gameState.is(STATES.SETTINGS))) {
       this.gameState.transitionTo(STATES.MAIN_MENU);
     }
   }

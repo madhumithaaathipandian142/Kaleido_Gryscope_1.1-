@@ -49,6 +49,8 @@ export class Game {
       getNextLevelId: () => this.levelManager.getNextLevelId(),
       getCurrentLevelId: () => this.levelManager.currentLevel?.id,
       getCompletionMessage: () => `${this.levelManager.currentLevel?.name} complete. The shards are aligned.`,
+      onResume: () => this.state.transitionTo(STATES.PLAYING),
+      onRestartLevel: () => this.startLevel(this.levelManager.currentLevel?.id ?? 1),
       onMainMenu: () => this.state.transitionTo(STATES.MAIN_MENU),
       getFailureMessage: () => this._failureMessage || "A shard was lost. Retry this level to restore the constellation."
     });
