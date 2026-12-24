@@ -1,7 +1,8 @@
 import { Level1 } from "./Level1.js";
 import { Level2 } from "./Level2.js";
+import { Level3 } from "./Level3.js";
 
-const LEVELS = new Map([[1, Level1], [2, Level2]]);
+const LEVELS = new Map([[1, Level1], [2, Level2], [3, Level3]]);
 
 export class LevelManager {
   constructor() {
@@ -44,6 +45,8 @@ export class LevelManager {
   }
 
   getNextLevelId() {
-    return this.currentLevel?.id === 1 ? 2 : null;
+    if (!this.currentLevel) return null;
+    const nextLevelId = this.currentLevel.id + 1;
+    return LEVELS.has(nextLevelId) ? nextLevelId : null;
   }
 }

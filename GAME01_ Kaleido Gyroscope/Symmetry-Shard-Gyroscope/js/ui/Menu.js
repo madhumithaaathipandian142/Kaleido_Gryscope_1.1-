@@ -124,7 +124,7 @@ export class Menu {
       if (!this.panel || !this.panelTitle || !this.panelBody) return;
       if (this.closeBtn) this.closeBtn.hidden = false;
       this.panelTitle.textContent = "Level Selection";
-      this.panelBody.innerHTML = '<p>Choose a level to play.</p><div class="level-actions"><button type="button" class="menu-btn" data-level="1">Level 1 · Calm Rose Window</button><button type="button" class="menu-btn" data-level="2">Level 2 · Misaligned Prism Chamber</button></div>';
+      this.panelBody.innerHTML = '<p>Choose a level to play.</p><div class="level-actions"><button type="button" class="menu-btn" data-level="1">Level 1 · Calm Rose Window</button><button type="button" class="menu-btn" data-level="2">Level 2 · Misaligned Prism Chamber</button><button type="button" class="menu-btn" data-level="3">Level 3 · Eclipse Crucible</button></div>';
       this.panel.classList.remove("hidden");
       return;
     }
