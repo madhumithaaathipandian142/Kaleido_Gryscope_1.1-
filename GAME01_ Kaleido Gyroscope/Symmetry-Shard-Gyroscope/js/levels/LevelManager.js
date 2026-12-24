@@ -29,7 +29,7 @@ export class LevelManager {
     }
 
     const requiredNode = nodes.find((node) => node.id === level.requiredPlacement.nodeId);
-    const correctlyPlaced = requiredNode?.connectedRail === level.requiredPlacement.railId;
+    const correctlyPlaced = requiredNode?.connectedRail === level.requiredPlacement.railId && !requiredNode.isDragging;
     if (!correctlyPlaced || gyroscope.stability < level.stabilityThreshold) {
       this.stabilityTime = 0;
       return false;

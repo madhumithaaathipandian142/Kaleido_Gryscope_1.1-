@@ -219,7 +219,7 @@ export class Game {
     return {
       node,
       rail,
-      isPlaced: Boolean(node && rail && node.connectedRail === rail.id)
+      isPlaced: Boolean(node && rail && node.connectedRail === rail.id && !node.isDragging)
     };
   }
 
