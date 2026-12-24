@@ -39,11 +39,22 @@ export class Rail {
     this.assignedNodes.clear();
   }
 
-  render(ctx, debug = false) {
+  render(ctx, debug = false, highlighted = false) {
     if (!ctx) return;
 
     ctx.save();
     ctx.lineCap = "round";
+
+    if (highlighted && this.active) {
+      ctx.strokeStyle = "rgba(82, 183, 136, 0.38)";
+      ctx.lineWidth = 16;
+      ctx.shadowColor = "rgba(82, 183, 136, 0.72)";
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.moveTo(this.x1, this.y1);
+      ctx.lineTo(this.x2, this.y2);
+      ctx.stroke();
+    }
 
     if (!this.active) {
       ctx.strokeStyle = "rgba(100, 110, 130, 0.25)";
@@ -65,7 +76,7 @@ export class Rail {
 
     // Endpoint anchors
     ctx.shadowBlur = 0;
-    ctx.fillStyle = this.isOccupied ? "#d4af37" : "#4ea8de";
+    ctx.fillStyle = highlighted ? "#52b788" : this.isOccupied ? "#d4af37" : "#4ea8de";
     ctx.beginPath();
     ctx.arc(this.x1, this.y1, 4, 0, Math.PI * 2);
     ctx.arc(this.x2, this.y2, 4, 0, Math.PI * 2);

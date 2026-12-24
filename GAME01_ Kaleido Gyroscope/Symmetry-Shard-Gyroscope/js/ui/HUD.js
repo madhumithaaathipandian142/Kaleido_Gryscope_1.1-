@@ -1,5 +1,5 @@
 export class HUD {
-  render(ctx, levelManager, gyroscope) {
+  render(ctx, levelManager, gyroscope, objectiveState = null) {
     const level = levelManager?.currentLevel;
     if (!ctx || !level) return;
 
@@ -14,9 +14,14 @@ export class HUD {
     ctx.fillStyle = "#d4af37";
     ctx.font = "600 15px 'Segoe UI', Tahoma, sans-serif";
     ctx.fillText(`LEVEL ${level.id}: ${level.name}`, 34, 31);
-    ctx.fillStyle = "#f5f1e6";
+    const objectiveText = !objectiveState
+      ? level.objective
+      : objectiveState.isPlaced
+        ? `Shard secured · Hold above ${Math.round(level.stabilityThreshold * 100)}% stability`
+        : `Move ${objectiveState.node?.chargeType ?? "target"} shard to Rail ${objectiveState.rail?.id.replace("rail-", "") ?? "goal"}`;
+    ctx.fillStyle = objectiveState?.isPlaced ? "#8de0ad" : "#f5f1e6";
     ctx.font = "13px 'Segoe UI', Tahoma, sans-serif";
-    ctx.fillText(level.objective, 34, 55, 390);
+    ctx.fillText(objectiveText, 34, 55, 390);
     ctx.fillStyle = "rgba(184, 192, 217, 0.35)";
     ctx.fillRect(34, 83, 250, 8);
     ctx.fillStyle = gyroscope.stability >= level.stabilityThreshold ? "#52b788" : "#4ea8de";

@@ -65,13 +65,23 @@ export class Node {
     };
   }
 
-  render(ctx) {
+  render(ctx, highlighted = false) {
     if (!ctx) return;
     const style = CHARGE_STYLES[this.chargeType] || CHARGE_STYLES[CHARGE_TYPES.SOLAR];
     const r = this.radius;
 
     ctx.save();
     ctx.translate(this.x, this.y);
+
+    if (highlighted) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 9, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(82, 183, 136, 0.16)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(130, 230, 177, 0.95)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
 
     if (this.active || this.selected) {
       ctx.shadowColor = style.glow;

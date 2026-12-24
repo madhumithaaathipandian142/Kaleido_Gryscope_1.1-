@@ -211,6 +211,18 @@ export class Game {
     this._warningTimer = 2.2;
   }
 
+  _getObjectiveState() {
+    const placement = this.levelManager.currentLevel?.requiredPlacement;
+    if (!placement) return null;
+    const node = this.nodes.find((candidate) => candidate.id === placement.nodeId) ?? null;
+    const rail = this.rails.find((candidate) => candidate.id === placement.railId) ?? null;
+    return {
+      node,
+      rail,
+      isPlaced: Boolean(node && rail && node.connectedRail === rail.id)
+    };
+  }
+
   handleResize() {
     if (!this.canvas || !this.ctx) return;
 
@@ -307,18 +319,19 @@ export class Game {
     this.roseWindow.render(ctx);
 
     // 3. Rails, Central Symmetry-Shard Gyroscope & Nodes
+    const objectiveState = this._getObjectiveState();
     for (const platform of this.platforms) {
       platform.render(ctx);
     }
     for (const rail of this.rails) {
-      rail.render(ctx);
+      rail.render(ctx, false, this.state.is(STATES.PLAYING) && !objectiveState?.isPlaced && rail === objectiveState?.rail);
     }
     this.gyroscope.render(ctx);
     for (const node of this.nodes) {
-      node.render(ctx);
+      node.render(ctx, this.state.is(STATES.PLAYING) && !objectiveState?.isPlaced && node === objectiveState?.node);
     }
     if (this.state.is(STATES.PLAYING)) {
-      this.hud.render(ctx, this.levelManager, this.gyroscope);
+      this.hud.render(ctx, this.levelManager, this.gyroscope, objectiveState);
       this._renderTouchControls(ctx);
     }
 
