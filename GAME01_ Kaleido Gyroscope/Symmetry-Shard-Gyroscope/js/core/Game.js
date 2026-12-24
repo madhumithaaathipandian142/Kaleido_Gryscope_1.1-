@@ -48,7 +48,9 @@ export class Game {
       onStartLevel: (levelId) => this.startLevel(levelId),
       getNextLevelId: () => this.levelManager.getNextLevelId(),
       getCurrentLevelId: () => this.levelManager.currentLevel?.id,
-      getCompletionMessage: () => `${this.levelManager.currentLevel?.name} complete. The shards are aligned.`
+      getCompletionMessage: () => `${this.levelManager.currentLevel?.name} complete. The shards are aligned.`,
+      onMainMenu: () => this.state.transitionTo(STATES.MAIN_MENU),
+      getFailureMessage: () => this._failureMessage || "A shard was lost. Retry this level to restore the constellation."
     });
     this._unsubscribeJoltState = this.state.onChange((nextState) => {
       if (nextState !== STATES.PLAYING && nextState !== STATES.PAUSED) {
@@ -144,6 +146,8 @@ export class Game {
           }
         } else {
           node.setRail(null);
+          this._failureMessage = `${node.chargeType} shard lost. Retry the level to restore it.`;
+          this.state.transitionTo(STATES.GAME_OVER);
         }
         node.isDragging = false;
         this._draggedNode = null;
@@ -184,10 +188,11 @@ export class Game {
     this.joltSystem.reset();
     this._warningMessage = "";
     this._warningTimer = 0;
+    this._failureMessage = "";
     this._draggedNode = null;
     this._dragOrigin = null;
 
-    if (this.state.is(STATES.LEVEL_COMPLETE) || this.state.is(STATES.PAUSED)) {
+    if (this.state.is(STATES.LEVEL_COMPLETE) || this.state.is(STATES.GAME_OVER) || this.state.is(STATES.PAUSED)) {
       this.state.transitionTo(STATES.LOADING);
     } else if (this.state.is(STATES.MAIN_MENU) || this.state.is(STATES.LEVEL_SELECT)) {
       this.state.transitionTo(STATES.LOADING);

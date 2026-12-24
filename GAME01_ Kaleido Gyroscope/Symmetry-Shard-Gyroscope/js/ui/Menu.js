@@ -73,6 +73,11 @@ export class Menu {
   }
 
   _handlePanelClick(event) {
+    const actionButton = event.target.closest("[data-action]");
+    if (actionButton?.dataset.action === "main-menu") {
+      this.callbacks.onMainMenu?.();
+      return;
+    }
     const button = event.target.closest("[data-level]");
     if (!button) return;
     this.callbacks.onStartLevel?.(Number(button.dataset.level));
@@ -91,7 +96,7 @@ export class Menu {
   }
 
   _syncWithState(nextState) {
-    if (nextState === STATES.LEVEL_COMPLETE) {
+    if (nextState === STATES.LEVEL_COMPLETE || nextState === STATES.GAME_OVER) {
       if (this.overlay) this.overlay.style.display = "flex";
       this.openPanel(nextState);
     } else if (nextState === STATES.LEVEL_SELECT || nextState === STATES.SETTINGS) {
@@ -108,6 +113,7 @@ export class Menu {
   openPanel(key) {
     if (key === STATES.LEVEL_SELECT) {
       if (!this.panel || !this.panelTitle || !this.panelBody) return;
+      if (this.closeBtn) this.closeBtn.hidden = false;
       this.panelTitle.textContent = "Level Selection";
       this.panelBody.innerHTML = '<p>Choose a level to play.</p><div class="level-actions"><button type="button" class="menu-btn" data-level="1">Level 1 · Calm Rose Window</button><button type="button" class="menu-btn" data-level="2">Level 2 · Misaligned Prism Chamber</button></div>';
       this.panel.classList.remove("hidden");
@@ -116,9 +122,20 @@ export class Menu {
 
     if (key === STATES.LEVEL_COMPLETE) {
       if (!this.panel || !this.panelTitle || !this.panelBody) return;
+      if (this.closeBtn) this.closeBtn.hidden = true;
       const nextLevel = this.callbacks.getNextLevelId?.();
       this.panelTitle.textContent = "Level Complete";
       this.panelBody.innerHTML = `<p>${this.callbacks.getCompletionMessage?.() ?? "Objective complete."}</p><div class="level-actions"><button type="button" class="menu-btn menu-btn--primary" data-level="${nextLevel ?? this.callbacks.getCurrentLevelId?.() ?? 1}">${nextLevel ? "Next Level" : "Replay Level"}</button><button type="button" class="menu-btn" data-level="${this.callbacks.getCurrentLevelId?.() ?? 1}">Replay This Level</button></div>`;
+      this.panel.classList.remove("hidden");
+      return;
+    }
+
+    if (key === STATES.GAME_OVER) {
+      if (!this.panel || !this.panelTitle || !this.panelBody) return;
+      if (this.closeBtn) this.closeBtn.hidden = true;
+      const levelId = this.callbacks.getCurrentLevelId?.() ?? 1;
+      this.panelTitle.textContent = "Shard Lost";
+      this.panelBody.innerHTML = `<p>${this.callbacks.getFailureMessage?.() ?? "A shard was lost."}</p><div class="level-actions"><button type="button" class="menu-btn menu-btn--primary" data-level="${levelId}">Retry Level</button><button type="button" class="menu-btn" data-action="main-menu">Main Menu</button></div>`;
       this.panel.classList.remove("hidden");
       return;
     }
@@ -135,6 +152,7 @@ export class Menu {
     if (this.panel) {
       this.panel.classList.add("hidden");
     }
+    if (this.closeBtn) this.closeBtn.hidden = false;
   }
 
   closePanel() {
