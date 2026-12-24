@@ -331,7 +331,7 @@ export class Game {
       node.render(ctx, this.state.is(STATES.PLAYING) && !objectiveState?.isPlaced && node === objectiveState?.node);
     }
     if (this.state.is(STATES.PLAYING)) {
-      this.hud.render(ctx, this.levelManager, this.gyroscope, objectiveState);
+      this.hud.render(ctx, this.levelManager, this.gyroscope, objectiveState, this.joltSystem);
       this._renderTouchControls(ctx);
     }
 

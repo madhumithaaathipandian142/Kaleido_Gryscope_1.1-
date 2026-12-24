@@ -1,5 +1,5 @@
 export class HUD {
-  render(ctx, levelManager, gyroscope, objectiveState = null) {
+  render(ctx, levelManager, gyroscope, objectiveState = null, joltSystem = null) {
     const level = levelManager?.currentLevel;
     if (!ctx || !level) return;
 
@@ -29,6 +29,20 @@ export class HUD {
     ctx.fillStyle = "#b8c0d9";
     ctx.font = "11px 'Segoe UI', Tahoma, sans-serif";
     ctx.fillText(`STABILITY ${Math.round(gyroscope.stability * 100)}% · HOLD ${Math.floor(progress * level.holdDuration * 10) / 10}s / ${level.holdDuration}s`, 294, 80, 138);
+    if (Number.isFinite(joltSystem?.timeUntilNextJolt)) {
+      const imminent = joltSystem.isActive || joltSystem.timeUntilNextJolt <= 2;
+      ctx.fillStyle = "rgba(7, 9, 19, 0.84)";
+      ctx.fillRect(1080, 20, 180, 54);
+      ctx.strokeStyle = imminent ? "rgba(230, 120, 90, 0.8)" : "rgba(212, 175, 55, 0.5)";
+      ctx.strokeRect(1080, 20, 180, 54);
+      ctx.textAlign = "left";
+      ctx.fillStyle = imminent ? "#ffad8c" : "#d4af37";
+      ctx.font = "600 11px 'Segoe UI', Tahoma, sans-serif";
+      ctx.fillText("EXTERNAL JOLT", 1092, 28);
+      ctx.fillStyle = "#f5f1e6";
+      ctx.font = "14px 'Segoe UI', Tahoma, sans-serif";
+      ctx.fillText(joltSystem.isActive ? "ACTIVE · BRACE" : `IN ${joltSystem.timeUntilNextJolt.toFixed(1)}s`, 1092, 47);
+    }
     ctx.restore();
   }
 }

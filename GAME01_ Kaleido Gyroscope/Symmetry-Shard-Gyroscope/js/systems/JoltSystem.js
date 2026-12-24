@@ -39,6 +39,15 @@ export class JoltSystem {
     return this._cooldownRemaining;
   }
 
+  get timeUntilNextJolt() {
+    if (!this.enabled) return null;
+    if (!this._activeJolt) return Math.max(this._nextAutomaticJolt, this._cooldownRemaining);
+
+    const activeRemaining = Math.max(0, this._activeJolt.duration - this._activeJolt.elapsed);
+    const cooldownAfterActive = Math.max(0, this._cooldownRemaining - activeRemaining);
+    return activeRemaining + Math.max(this._nextAutomaticJolt, cooldownAfterActive);
+  }
+
   trigger(options = {}) {
     if (!this.enabled || this.isActive || this._cooldownRemaining > 0) return false;
 
@@ -51,7 +60,6 @@ export class JoltSystem {
 
     this._activeJolt = { direction, strength, duration, elapsed: 0 };
     this._cooldownRemaining = this.cooldownDuration;
-    this._nextAutomaticJolt = this.interval;
     this._nextAutomaticJolt = this.interval;
     if (this.directionMode === "alternating") this._nextDirection = -direction;
     return true;
