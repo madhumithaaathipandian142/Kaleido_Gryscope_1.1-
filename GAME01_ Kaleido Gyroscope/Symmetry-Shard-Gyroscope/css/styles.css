@@ -191,3 +191,21 @@ body {
   width: 100%;
   text-align: left;
 }
+
+.menu-btn--locked,
+.menu-btn--locked:hover {
+  cursor: not-allowed;
+  opacity: 0.52;
+  transform: none;
+  border-color: rgba(184, 192, 217, 0.24);
+  box-shadow: none;
+  background: rgba(10, 14, 30, 0.78);
+}
+
+.level-status {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--gold);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+}

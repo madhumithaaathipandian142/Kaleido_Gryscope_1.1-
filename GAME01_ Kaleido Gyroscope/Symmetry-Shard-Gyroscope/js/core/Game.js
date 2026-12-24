@@ -47,6 +47,7 @@ export class Game {
     this.menu = new Menu(this.state, {
       onStartLevel: (levelId) => this.startLevel(levelId),
       getNextLevelId: () => this.levelManager.getNextLevelId(),
+      getLevelOptions: () => this.levelManager.getLevelOptions(),
       getCurrentLevelId: () => this.levelManager.currentLevel?.id,
       getCompletionMessage: () => `${this.levelManager.currentLevel?.name} complete. The shards are aligned.`,
       onResume: () => this.state.transitionTo(STATES.PLAYING),
@@ -302,6 +303,7 @@ export class Game {
     const joltOffset = this.joltSystem.update(deltaTime);
     this.physicsSystem.update(this.platforms, this.nodes, deltaTime, this.gyroscope.angle, joltOffset);
     if (this.levelManager.update(this.gyroscope, this.nodes, deltaTime)) {
+      this.levelManager.recordCompletion(this.gyroscope);
       this.state.transitionTo(STATES.LEVEL_COMPLETE);
     }
     this.input.endFrame();

@@ -88,7 +88,7 @@ export class Menu {
       return;
     }
     const button = event.target.closest("[data-level]");
-    if (!button) return;
+    if (!button || button.disabled) return;
     this.callbacks.onStartLevel?.(Number(button.dataset.level));
   }
 
@@ -124,7 +124,22 @@ export class Menu {
       if (!this.panel || !this.panelTitle || !this.panelBody) return;
       if (this.closeBtn) this.closeBtn.hidden = false;
       this.panelTitle.textContent = "Level Selection";
-      this.panelBody.innerHTML = '<p>Choose a level to play.</p><div class="level-actions"><button type="button" class="menu-btn" data-level="1">Level 1 · Calm Rose Window</button><button type="button" class="menu-btn" data-level="2">Level 2 · Misaligned Prism Chamber</button><button type="button" class="menu-btn" data-level="3">Level 3 · Eclipse Crucible</button></div>';
+      const levels = this.callbacks.getLevelOptions?.() ?? [
+        { id: 1, name: "Calm Rose Window", unlocked: true, completed: false },
+        { id: 2, name: "Misaligned Prism Chamber", unlocked: true, completed: false },
+        { id: 3, name: "Eclipse Crucible", unlocked: true, completed: false }
+      ];
+      const levelButtons = levels.map((level) => {
+        const status = !level.unlocked
+          ? "LOCKED"
+          : level.completed
+            ? `CLEARED${Number.isFinite(level.bestStability) ? ` \u00b7 BEST ${Math.round(level.bestStability * 100)}%` : ""}`
+            : "AVAILABLE";
+        const disabled = level.unlocked ? "" : " disabled aria-disabled=\"true\"";
+        const lockedClass = level.unlocked ? "" : " menu-btn--locked";
+        return `<button type=\"button\" class=\"menu-btn${lockedClass}\" data-level=\"${level.id}\"${disabled}>Level ${level.id} \u00b7 ${level.name} <span class=\"level-status\">${status}</span></button>`;
+      }).join("");
+      this.panelBody.innerHTML = `<p>Clear each level to unlock the next.</p><div class="level-actions">${levelButtons}</div>`;
       this.panel.classList.remove("hidden");
       return;
     }
