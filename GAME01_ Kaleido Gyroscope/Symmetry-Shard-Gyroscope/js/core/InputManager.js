@@ -1,3 +1,8 @@
+export const TOUCH_ROTATION_CONTROLS = Object.freeze([
+  Object.freeze({ x: 1020, y: 628, width: 90, height: 76, direction: -1, label: "◀", hint: "ROTATE LEFT" }),
+  Object.freeze({ x: 1120, y: 628, width: 90, height: 76, direction: 1, label: "▶", hint: "ROTATE RIGHT" })
+]);
+
 export class InputManager {
   constructor(canvas, logicalWidth = 1280, logicalHeight = 720) {
     this.canvas = canvas;
@@ -162,7 +167,14 @@ export class InputManager {
     let dir = 0;
     if (this.keys.has("KeyA") || this.keys.has("ArrowLeft") || this.keys.has("KeyQ")) dir -= 1;
     if (this.keys.has("KeyD") || this.keys.has("ArrowRight") || this.keys.has("KeyE")) dir += 1;
-    return dir;
+    if (this.pointer.isDown) {
+      for (const control of TOUCH_ROTATION_CONTROLS) {
+        if (this.pointer.x >= control.x && this.pointer.x <= control.x + control.width && this.pointer.y >= control.y && this.pointer.y <= control.y + control.height) {
+          dir += control.direction;
+        }
+      }
+    }
+    return Math.max(-1, Math.min(1, dir));
   }
 
   /**

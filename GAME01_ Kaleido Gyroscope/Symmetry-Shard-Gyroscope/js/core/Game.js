@@ -1,6 +1,6 @@
 import { GameState, STATES } from "./GameState.js";
 import { AssetLoader } from "./AssetLoader.js";
-import { InputManager } from "./InputManager.js";
+import { InputManager, TOUCH_ROTATION_CONTROLS } from "./InputManager.js";
 import { AudioManager } from "./AudioManager.js";
 import { RoseWindowRenderer } from "./RoseWindowRenderer.js";
 import { Gyroscope } from "../entities/Gyroscope.js";
@@ -90,6 +90,7 @@ export class Game {
 
     this.input.onAction("pointerDown", ({ x, y }) => {
       if (!this.state.isGameplayActive()) return;
+      if (TOUCH_ROTATION_CONTROLS.some((control) => x >= control.x && x <= control.x + control.width && y >= control.y && y <= control.y + control.height)) return;
       this._draggedNode = null;
       for (let i = this.nodes.length - 1; i >= 0; i--) {
         const node = this.nodes[i];
@@ -316,7 +317,10 @@ export class Game {
     for (const node of this.nodes) {
       node.render(ctx);
     }
-    if (this.state.is(STATES.PLAYING)) this.hud.render(ctx, this.levelManager, this.gyroscope);
+    if (this.state.is(STATES.PLAYING)) {
+      this.hud.render(ctx, this.levelManager, this.gyroscope);
+      this._renderTouchControls(ctx);
+    }
 
     // 4. Development state debug indicator & charge warning feedback
     ctx.fillStyle = "rgba(212, 175, 55, 0.75)";
@@ -333,5 +337,30 @@ export class Game {
       ctx.fillText(this._warningMessage, cx, 36);
       ctx.restore();
     }
+  }
+
+  _renderTouchControls(ctx) {
+    const pointer = this.input.pointer;
+
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (const control of TOUCH_ROTATION_CONTROLS) {
+      const pressed = pointer.isDown && pointer.x >= control.x && pointer.x <= control.x + control.width && pointer.y >= control.y && pointer.y <= control.y + control.height;
+      ctx.fillStyle = pressed ? "rgba(78, 168, 222, 0.42)" : "rgba(7, 9, 19, 0.78)";
+      ctx.strokeStyle = pressed ? "#4ea8de" : "rgba(212, 175, 55, 0.68)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(control.x, control.y, control.width, 70, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#f5f1e6";
+      ctx.font = "600 24px 'Segoe UI', Tahoma, sans-serif";
+      ctx.fillText(control.label, control.x + control.width / 2, control.y + 22);
+      ctx.fillStyle = "#b8c0d9";
+      ctx.font = "9px 'Segoe UI', Tahoma, sans-serif";
+      ctx.fillText(control.hint, control.x + control.width / 2, control.y + 51);
+    }
+    ctx.restore();
   }
 }
